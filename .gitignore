@@ -1,0 +1,38 @@
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Credentials, keys, and tokens
+*.pem
+*.key
+*.p12
+credentials.json
+token.json
+service-account*.json
+*client_secret*.json
+
+# Local working directories and isolated sandboxes
+secrets/
+private/
+_sandbox*/
+review_queue/
+reports/
+dist/
+*.zip
+
+# Logs and runtime caches
+*.log
+logs/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
