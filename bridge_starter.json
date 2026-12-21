@@ -1,0 +1,127 @@
+{
+  "name": "KuroFlow - Zero-Cost n8n to Google Sheets Bridge (Starter)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "kfl-node-trigger-01",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-url",
+              "name": "gas_exec_url",
+              "value": "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec",
+              "type": "string"
+            },
+            {
+              "id": "cfg-token",
+              "name": "secret_token",
+              "value": "CHANGE_ME_TO_A_STRONG_SECRET_KEY",
+              "type": "string"
+            },
+            {
+              "id": "cfg-title",
+              "name": "item_title",
+              "value": "First Zero-Cost Log Entry",
+              "type": "string"
+            },
+            {
+              "id": "cfg-cat",
+              "name": "category",
+              "value": "Test",
+              "type": "string"
+            },
+            {
+              "id": "cfg-notes",
+              "name": "notes",
+              "value": "Sent from local n8n without Google Cloud OAuth!",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "kfl-node-config-02",
+      "name": "1. Set Config & Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.gas_exec_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ token: $json.secret_token, title: $json.item_title, category: $json.category, notes: $json.notes, status: 'Logged' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "kfl-node-http-03",
+      "name": "2. Send to Google Sheets (GAS)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Bridge Working? Here is Your Next Step\n\nYou just bypassed the 7-day Google OAuth headache at **$0/month**.\n\nWhen you are ready to run real workflows on autopilot without risking double posts or silent API failures, upgrade to **KuroFlow Command Center**:\n\n- **1-Click Approval Gate** (review AI outputs before anything goes live)\n- **Duplicate-Fire Lock & Error Circuit-Breaker** (auto-pause + log failures)\n- **Live KPI Operations Dashboard** (3-tab Master Sheet + Code_Pro.gs + 2 production n8n workflows)\n\n**Free Bridge Builder Pass ($4 OFF: $14 -> $10 one-time):**\nUse the exclusive upgrade card on your Gumroad download page or receipt.\nhttps://kuroflowlab.gumroad.com/l/kuroflow-command-center",
+        "height": 420,
+        "width": 460,
+        "color": 4
+      },
+      "id": "kuroflow-upsell-note-001",
+      "name": "Next Step - Production OS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Set Config & Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Set Config & Payload": {
+      "main": [
+        [
+          {
+            "node": "2. Send to Google Sheets (GAS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
