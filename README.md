@@ -16,34 +16,37 @@ Tested on **Windows 11 / Local n8n v2.x / Google Apps Script**. Built as a clean
 ## Architecture
 
     Local n8n (HTTP Request POST)
-      -> Google Apps Script Web App (shared passphrase verification)
-        -> Google Sheets (append structured row + return JSON status)
+      -> Google Apps Script Web App (LockService + shared token verification)
+        -> Google Sheets (auto-create "Log" sheet if missing, append row + return JSON)
 
 ---
 
 ## Quick Start (3-Minute Setup)
 
-Download the ready-to-import `Code.gs` and `bridge_starter.json` files from the starter kit below, then follow these steps:
+Use `Code.gs` and `bridge_starter.json` directly from this repository, or grab the packaged ZIP + starter guide from [KuroFlowLab Starter Kit on Gumroad](https://kuroflowlab.gumroad.com/l/n8n-sheets-bridge?utm_source=github&utm_medium=readme&utm_campaign=repo_p01_bridge&utm_content=free_starter), then follow these steps:
 
-1. Get the free starter kit from [KuroFlowLab Starter Kit on Gumroad](https://kuroflowlab.gumroad.com/l/n8n-sheets-bridge?utm_source=github&utm_medium=readme&utm_campaign=repo_p01_bridge&utm_content=free_starter).
-2. Create a target Google Sheet and open **Extensions -> Apps Script**.
-3. Paste `Code.gs` into the editor, replace the sample passphrase with your own strong string, and save.
-4. Click **Deploy -> New deployment -> Web app** (Execute as: **Me**, Who has access: **Anyone**), then copy the generated Web App `/exec` URL.
-5. Import `bridge_starter.json` into your local n8n instance and enter your Web App URL and passphrase in the **HTTP Request** node.
-6. Run a single manual test execution in n8n.
+1. Create a target Google Sheet and open **Extensions -> Apps Script**.
+2. Paste `Code.gs` into the editor, replace `SECRET_TOKEN` (`CHANGE_ME_TO_A_STRONG_SECRET_KEY`) with your own strong secret string, and save.
+3. Click **Deploy -> New deployment -> Web app** (Execute as: **Me**, Who has access: **Anyone**), then copy the generated Web App `/exec` URL.
+4. Import `bridge_starter.json` into your local n8n instance and open the **`1. Set Config & Payload`** node.
+5. Replace `gas_exec_url` with your Web App `/exec` URL and `secret_token` with the exact token you set in `Code.gs`.
+6. Click **Test workflow** (manual trigger) to run a single connectivity check.
 
 ### Sample Test Payload
 
-Send a standard JSON body from your n8n HTTP Request node to verify connectivity:
+The **`2. Send to Google Sheets (GAS)`** HTTP Request node sends this JSON structure to your Apps Script endpoint:
 
     {
-      "passphrase": "YOUR_SHARED_PASSPHRASE",
-      "item_id": "TEST-001",
+      "token": "CHANGE_ME_TO_A_STRONG_SECRET_KEY",
       "title": "Bridge connectivity check",
-      "status": "PENDING"
+      "category": "Test",
+      "notes": "Sent from local n8n without Google Cloud OAuth",
+      "status": "Logged"
     }
 
-**Expected verification:** The HTTP Request node returns `200 OK` with a JSON success response, and a new row appears at the bottom of your target Google Sheet.
+**Expected verification:** The HTTP Request node returns `200 OK` with a JSON body containing `"ok": true`, `"sheet": "Log"`, `"rowAdded"`, and `"timestamp"`, and a new row appears in the `Log` tab (auto-created with headers `Timestamp`, `Title`, `Category`, `Notes`, `Status` on the first run).
+
+*Note: Google Apps Script Web Apps typically return HTTP `200` even on auth failures—always confirm `"ok": true` in the JSON response rather than status code alone.*
 
 ---
 
@@ -57,7 +60,7 @@ Compare the free starter bridge against the full production baseline:
 | :--- | :--- | :--- |
 | **No-OAuth n8n -> Sheets Logging** | Included (`Code.gs` + `bridge_starter.json`) | Included (`Code_Pro.gs` v1.0.1 + format inheritance) |
 | **1-Click Human Approval Gate** | Manual sheet edits required | Built-in `PENDING -> APPROVED` queue (`01_enqueue_item.json`) |
-| **Duplicate Dispatch Protection** | Build your own lock logic | Pre-built status lock to prevent double posting |
+| **Duplicate Dispatch Protection** | Script lock only (`LockService`) | Pre-built status lock to prevent double posting |
 | **Error Shield & Auto-Halt Logging** | Manual inspection in n8n | Included (`02_approved_dispatcher_with_error_shield.json`) |
 | **Live KPI & Status Dashboard** | None | Forced-copy dashboard sheet (`/copy` link) |
 | **Estimated Setup Time Saved** | Baseline (~3 min setup) | Saves ~3-4 hours of custom guardrail wiring |
@@ -65,16 +68,16 @@ Compare the free starter bridge against the full production baseline:
 
 ### Get the Ready-to-Import Kits
 
-- **Start Free ($0+):** [Zero-Cost n8n to Google Sheets Bridge](https://kuroflowlab.gumroad.com/l/n8n-sheets-bridge?utm_source=github&utm_medium=readme&utm_campaign=repo_p01_bridge&utm_content=free_starter) — import as a ready-to-customize template (`Code.gs`, `bridge_starter.json`, and 3-minute setup guide).
+- **Start Free ($0+):** [Zero-Cost n8n to Google Sheets Bridge](https://kuroflowlab.gumroad.com/l/n8n-sheets-bridge?utm_source=github&utm_medium=readme&utm_campaign=repo_p01_bridge&utm_content=free_starter) — packaged ZIP (`Code.gs`, `bridge_starter.json`, and 3-minute setup guide).
 - **Skip the Guardrail Build ($14):** [KuroFlow Command Center](https://kuroflowlab.gumroad.com/l/kuroflow-command-center?utm_source=github&utm_medium=readme&utm_campaign=repo_p01_bridge&utm_content=pro_comparison) — full approval OS, error-shield dispatcher workflow, and forced-copy dashboard sheet.
 
 ---
 
 ## Limitations & Fail-Safe Notes
 
-- **Security hygiene:** Never commit your live Apps Script Web App URL, shared passphrase, or `.env` file to a public repository. Keep them in local environment variables or n8n credentials.
-- **Quota & timeout resilience:** Configure HTTP timeouts and retry limits in your n8n HTTP Request node so transient Google Apps Script timeouts do not trigger runaway loops.
-- **Fallback path:** Because queue state lives in a standard Google Sheet, you can pause automation at any time and update rows manually without losing queue data.
+- **Security hygiene:** Never commit your live Apps Script Web App URL, `SECRET_TOKEN`, or `.env` file to a public repository. Keep them in local environment variables or n8n credentials.
+- **Quota & timeout resilience:** The starter HTTP Request node sets a `15000` ms timeout. Configure retry limits carefully so transient Google Apps Script timeouts do not trigger runaway loops.
+- **Fallback path:** Because rows are stored in a standard Google Sheet (`Log` tab), you can pause automation at any time and update rows manually without losing data.
 
 ---
 
